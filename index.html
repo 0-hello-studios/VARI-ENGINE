@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VARI ENGINE — Interactive Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#08080d;--sf:#0f0f16;--sf2:#16161f;--sf3:#1e1e2a;
+  --bd:#252535;--bdh:#3a3a50;--tx:#e4e4ee;--dm:#8585a0;--mt:#50506a;
+  --ac:#00e5a0;--rd:#ff4466;--or:#ff8844;--bl:#4488ff;
+  --pr:#aa66ff;--yl:#eebb00;--cy:#00ccee;--pk:#ff66aa;--gn:#44cc66;
+  --mn:'JetBrains Mono',monospace;--sn:'DM Sans',sans-serif;--r:10px;
+}
+html{font-size:14px}body{background:var(--bg);color:var(--tx);font-family:var(--sn);height:100vh;overflow:hidden}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+.app{display:grid;grid-template-columns:320px 1fr;grid-template-rows:52px 1fr;height:100vh}
+header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:var(--sf);border-bottom:1px solid var(--bd)}
+.sidebar{overflow-y:auto;background:var(--sf);border-right:1px solid var(--bd)}
+.main{overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+.logo{display:flex;align-items:center;gap:8px}
+.logo b{font-family:var(--mn);font-size:14px;letter-spacing:2px}
+.logo-dot{width:8px;height:8px;background:var(--ac);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hdr-right{display:flex;gap:6px}
+.btn{padding:7px 14px;border-radius:var(--r);border:1px solid var(--bd);background:var(--sf2);color:var(--tx);font:13px var(--sn);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
+.btn:hover{border-color:var(--bdh);background:var(--sf3)}
+.sb-section{padding:14px 16px}.sb-section+.sb-section{border-top:1px solid var(--bd)}
+.sb-title{font:600 10px/1 var(--mn);letter-spacing:2px;color:var(--mt);text-transform:uppercase;margin-bottom:12px}
+.cat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.cat-card{padding:6px 4px;border-radius:7px;border:1px solid var(--bd);cursor:pointer;transition:all .15s;text-align:center}
+.cat-card:hover{border-color:var(--bdh);background:var(--sf2)}
+.cat-card.active{border-color:var(--ac);background:#00e5a010}
+.cat-icon{font-size:16px;margin-bottom:1px}.cat-label{font-size:9px;font-weight:600;color:var(--dm)}
+.cat-card.active .cat-label{color:var(--ac)}
+.var-block{padding:10px 0;border-bottom:1px solid #25253540}.var-block:last-child{border-bottom:none}
+.var-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.var-name{font-size:12px;font-weight:500;display:flex;align-items:center;gap:6px}
+.var-name .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.var-pct{font:11px var(--mn);padding:2px 6px;border-radius:4px;background:var(--sf3)}
+.var-pct.pos{color:var(--ac);background:#00e5a012}.var-pct.neg{color:var(--rd);background:#ff446612}.var-pct.zero{color:var(--mt)}
+.var-input-row{display:flex;align-items:center;gap:6px}
+.var-stepper{width:28px;height:28px;border-radius:6px;border:1px solid var(--bd);background:var(--sf2);color:var(--dm);font-size:16px;cursor:pointer;display:grid;place-items:center;transition:all .12s;flex-shrink:0;font-family:var(--sn);line-height:1}
+.var-stepper:hover{border-color:var(--ac);color:var(--ac);background:var(--sf3)}.var-stepper:active{transform:scale(.92)}
+.var-input{flex:1;height:32px;padding:0 10px;background:var(--sf2);border:1px solid var(--bd);border-radius:6px;color:var(--tx);font:600 13px var(--mn);text-align:center;outline:none;transition:border-color .15s;min-width:0}
+.var-input:focus{border-color:var(--ac);background:var(--sf3)}.var-input::-webkit-inner-spin-button{-webkit-appearance:none}
+.var-unit{font:11px var(--mn);color:var(--mt);min-width:24px;flex-shrink:0}
+.var-desc{font-size:10px;color:var(--mt);margin-top:4px;line-height:1.3}
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px}
+.kpi-label{font:500 10px var(--mn);letter-spacing:1px;color:var(--mt);text-transform:uppercase;margin-bottom:5px}
+.kpi-value{font:700 22px var(--mn)}.kpi-delta{font:11px var(--mn);margin-top:3px}
+.kpi-delta.up{color:var(--ac)}.kpi-delta.down{color:var(--rd)}.kpi-delta.flat{color:var(--dm)}
+.chart-box{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:20px;flex:1;min-height:300px;display:flex;flex-direction:column}
+.chart-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.chart-bar h2{font-size:16px;font-weight:600}
+.chart-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.ct{padding:5px 10px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:var(--dm);font:12px var(--sn);cursor:pointer;transition:all .15s}
+.ct:hover{color:var(--tx)}.ct.on{background:var(--sf2);color:var(--tx);border-color:var(--bdh)}
+.chart-canvas{flex:1;position:relative;min-height:260px}
+.chart-canvas canvas{width:100%!important;height:100%!important}
+.chart-canvas.donut-mode{display:flex;align-items:center;justify-content:center;max-height:320px}
+.chart-canvas.donut-mode canvas{max-height:300px!important;width:auto!important}
+.breakdown{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bd-card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:16px}
+.bd-card h3{font-size:12px;font-weight:600;margin-bottom:12px;color:var(--dm);font-family:var(--mn);letter-spacing:1px;text-transform:uppercase}
+.bd-row{display:grid;grid-template-columns:120px 1fr 110px;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #25253520}.bd-row:last-child{border-bottom:none}
+.bd-row.bd-muted{opacity:.5}.bd-row-left{display:flex;align-items:center;gap:6px;min-width:0}
+.bd-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}.bd-label{font-size:11px;color:var(--dm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-row-mid{padding:0 4px}.bd-pct-track{position:relative;height:4px;background:var(--sf3);border-radius:2px;overflow:hidden}
+.bd-pct-center{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--mt)}
+.bd-pct-bar{position:absolute;top:0;height:100%;border-radius:2px;transition:width .3s ease}.bd-pct-bar.right{left:50%}.bd-pct-bar.left{right:50%}
+.bd-row-right{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.bd-val{font:600 12px var(--mn);color:var(--tx)}.bd-pct-text{font:10px var(--mn)}
+.fs-overlay{position:fixed;inset:0;background:#08080df5;z-index:100;display:none;flex-direction:column;padding:24px;backdrop-filter:blur(8px)}
+.fs-overlay.show{display:flex}
+.fs-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-shrink:0}
+.fs-bar h2{font-size:20px;font-weight:600;color:var(--tx)}
+.fs-canvas{flex:1;position:relative;min-height:0}
+.fs-canvas canvas{width:100%!important;height:100%!important}
+.fs-canvas.donut-mode{display:flex;align-items:center;justify-content:center}
+.fs-canvas.donut-mode canvas{max-height:90%!important;width:auto!important}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--sf2);border:1px solid var(--ac);padding:8px 18px;border-radius:8px;font-size:13px;z-index:200;transition:transform .3s;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+@media(max-width:800px){.app{grid-template-columns:1fr;grid-template-rows:52px auto 1fr}.sidebar{max-height:45vh;border-right:none;border-bottom:1px solid var(--bd)}.breakdown{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><div class="logo-dot"></div><b>VARI</b><span style="color:var(--dm);font-weight:400;margin-left:4px">ENGINE</span></div>
+    <div class="hdr-right">
+      <button class="btn" onclick="resetAll()">↺ Reset</button>
+      <button class="btn" onclick="exportPNG()">⤓ Export</button>
+    </div>
+  </header>
+  <div class="sidebar">
+    <div class="sb-section"><div class="sb-title">Category</div><div class="cat-grid" id="catGrid"></div></div>
+    <div class="sb-section"><div class="sb-title">Variables</div><div id="varList"></div></div>
+  </div>
+  <div class="main">
+    <div class="kpi-strip" id="kpis"></div>
+    <div class="chart-box">
+      <div class="chart-bar"><h2 id="chartTitle">Overview</h2><div style="display:flex;gap:8px;align-items:center"><div class="chart-tabs" id="chartTabs"></div><button class="btn" onclick="expandChart()" title="Expand view">⛶</button></div></div>
+      <div class="chart-canvas"><canvas id="mainChart"></canvas></div>
+    </div>
+    <div class="breakdown" id="breakdown"></div>
+  </div>
+</div>
+<div class="fs-overlay" id="fsOverlay">
+  <div class="fs-bar">
+    <h2 id="fsTitle">Chart</h2>
+    <div style="display:flex;gap:8px">
+      <button class="btn" onclick="exportFSPNG()">⤓ Export PNG</button>
+      <button class="btn" onclick="closeExpand()">✕ Close</button>
+    </div>
+  </div>
+  <div class="fs-canvas" id="fsCanvasWrap"><canvas id="fsChart"></canvas></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+// =============================================
+// HELPER: define a standard category
+// =============================================
+function C(icon,label,vars,outputs){return{icon,label,vars,outputs}}
+function V(id,name,base,min,max,step,unit,color,desc){return{id,name,base,min,max,step,unit,color,desc}}
+function O(id,name,calc,unit,color,good){return{id,name,calc,unit,color,good}}
+
+const CATEGORIES={
+// =============================================
+// ORIGINAL 6
+// =============================================
+business:C('💼','Business',[
+  V('price','Unit Price',29.99,0,99999,0.5,'$','var(--ac)','Price per unit'),
+  V('volume','Units Sold/mo',1000,0,999999,10,'','var(--bl)','Monthly sales volume'),
+  V('cogs','Cost per Unit',12,0,99999,0.5,'$','var(--or)','Direct production cost'),
+  V('fixed','Fixed Costs/mo',8000,0,9999999,100,'$','var(--rd)','Rent, salaries, overhead'),
+  V('adspend','Ad Spend/mo',2000,0,999999,50,'$','var(--pr)','Marketing budget'),
+  V('conv','Conversion Rate',3.2,0,100,0.1,'%','var(--cy)','% visitors that buy'),
+  V('churn','Monthly Churn',5,0,100,0.5,'%','var(--pk)','% customers lost/mo'),
+  V('discount','Avg Discount',10,0,100,1,'%','var(--yl)','Average discount'),
+],[
+  O('revenue','Revenue',v=>(v.price*(1-v.discount/100))*v.volume,'$','var(--ac)','up'),
+  O('costs','Total Costs',v=>(v.cogs*v.volume)+v.fixed+v.adspend,'$','var(--rd)','down'),
+  O('profit','Net Profit',v=>((v.price*(1-v.discount/100))*v.volume)-((v.cogs*v.volume)+v.fixed+v.adspend),'$','var(--bl)','up'),
+  O('margin','Profit Margin',v=>{const r=(v.price*(1-v.discount/100))*v.volume,c=(v.cogs*v.volume)+v.fixed+v.adspend;return r?(r-c)/r*100:0},'%','var(--pr)','up'),
+  O('cac','Acq. Cost',v=>{const n=v.volume*(1-v.churn/100);return n>0?v.adspend/n:0},'$','var(--or)','down'),
+  O('ltv','Cust. LTV',v=>{const m=(v.price*(1-v.discount/100))-v.cogs,mo=v.churn>0?100/v.churn:120;return m*mo},'$','var(--cy)','up'),
+]),
+gaming:C('🎮','Gaming',[
+  V('dau','Daily Players',5000,0,9999999,50,'','var(--cy)','Daily active users'),
+  V('session','Avg Session',18,0,999,1,'min','var(--bl)','Avg play time'),
+  V('spenders','Paying Users',4.5,0,100,0.1,'%','var(--ac)','% who spend'),
+  V('arppu','Spend/Payer',8.5,0,9999,0.5,'$','var(--yl)','Rev per payer'),
+  V('d1ret','D1 Retention',35,0,100,1,'%','var(--gn)','% returning day 1'),
+  V('d7ret','D7 Retention',12,0,100,0.5,'%','var(--pr)','% returning day 7'),
+  V('cpi','Cost/Install',1.2,0,999,0.05,'$','var(--rd)','Ad cost per player'),
+  V('servers','Server Cost/mo',500,0,999999,50,'$','var(--or)','Hosting costs'),
+],[
+  O('revenue','Daily Rev',v=>v.dau*(v.spenders/100)*v.arppu,'$','var(--ac)','up'),
+  O('monthly','Monthly Rev',v=>v.dau*(v.spenders/100)*v.arppu*30,'$','var(--yl)','up'),
+  O('profit','Monthly Profit',v=>(v.dau*(v.spenders/100)*v.arppu*30)-v.servers,'$','var(--bl)','up'),
+  O('arpdau','ARPDAU',v=>v.dau>0?(v.dau*(v.spenders/100)*v.arppu)/v.dau:0,'$','var(--cy)','up'),
+  O('playtime','Total Hrs/day',v=>(v.dau*v.session)/60,'h','var(--pr)','up'),
+  O('roas','ROAS',v=>{const rev=v.dau*(v.spenders/100)*v.arppu*30,sp=v.dau*0.1*v.cpi*30;return sp>0?rev/sp:0},'x','var(--gn)','up'),
+]),
+climate:C('🌍','Climate',[
+  V('co2','CO₂ Emissions',35000,0,999999,100,'Mt','var(--or)','Annual CO₂'),
+  V('renewable','Renewable %',28,0,100,1,'%','var(--gn)','Renewable energy share'),
+  V('deforest','Deforestation',10,0,999,0.5,'Mha','var(--rd)','Hectares lost/yr'),
+  V('ev','EV Adoption',15,0,100,1,'%','var(--cy)','% new vehicles electric'),
+  V('pop','Global Pop',8.1,0.1,20,0.1,'B','var(--bl)','World population'),
+  V('industry','Industrial Idx',100,0,999,5,'','var(--pr)','Production index'),
+  V('ocean','Ocean Temp Δ',1.1,0,10,0.1,'°C','var(--pk)','Ocean temp change'),
+  V('ctax','Carbon Price',25,0,9999,5,'$','var(--yl)','Price per ton CO₂'),
+],[
+  O('net','Net CO₂',v=>v.co2*(1-v.renewable/200)*(v.industry/100),'Mt','var(--or)','down'),
+  O('temp','Warming',v=>1.1+((v.co2*(1-v.renewable/200)*(v.industry/100))/35000-1)*0.8+(v.deforest*0.02),'°C','var(--rd)','down'),
+  O('cost','Transition $',v=>(v.renewable*50+v.ev*30+v.ctax*2)*v.pop,'$B','var(--pr)','down'),
+  O('jobs','Green Jobs',v=>(v.renewable*0.3+v.ev*0.15)*v.pop/8,'M','var(--gn)','up'),
+  O('air','Air Quality',v=>Math.max(0,100-((v.co2/35000)*40+(100-v.renewable)*0.2+(100-v.ev)*0.1)*1.2),'idx','var(--cy)','up'),
+  O('crev','Carbon Rev',v=>v.ctax*v.co2*(v.industry/100)/1000,'$B','var(--yl)','up'),
+]),
+population:C('👥','Population',[
+  V('pop','Population',50,0.1,99999,1,'M','var(--bl)','Millions'),
+  V('birth','Birth Rate',12,0,100,0.5,'‰','var(--ac)','Per 1,000/yr'),
+  V('death','Death Rate',8,0,100,0.5,'‰','var(--rd)','Per 1,000/yr'),
+  V('mig','Migration',2,-50,50,0.5,'‰','var(--cy)','Net per 1,000'),
+  V('urban','Urbanization',55,0,100,1,'%','var(--pr)','% urban'),
+  V('fert','Fertility',2.1,0,15,0.1,'','var(--pk)','Children/woman'),
+  V('life','Life Expect.',72,1,150,1,'yr','var(--gn)','Years'),
+  V('median','Median Age',31,1,99,1,'yr','var(--yl)','Years'),
+],[
+  O('growth','Annual Growth',v=>(v.birth-v.death+v.mig)/10,'%','var(--ac)','up'),
+  O('pop10','Pop in 10yr',v=>v.pop*Math.pow(1+(v.birth-v.death+v.mig)/10000,10),'M','var(--bl)','up'),
+  O('urban','Urban Pop',v=>v.pop*(v.urban/100),'M','var(--pr)','up'),
+  O('dep','Dependency %',v=>{const y=(v.fert*15)/v.life*100,o=Math.max(0,(v.life-65)/v.life)*100;return y+o},'%','var(--or)','down'),
+  O('dbl','Doubling Time',v=>{const r=(v.birth-v.death+v.mig)/10;return r>0?70/r:999},'yr','var(--cy)','up'),
+  O('repl','Vs Replacement',v=>((v.fert-2.1)/2.1)*100,'%','var(--rd)','up'),
+]),
+education:C('📚','Education',[
+  V('stu','Students',10000,0,9999999,100,'','var(--bl)','Enrolled'),
+  V('teach','Teachers',500,0,999999,10,'','var(--ac)','Staff'),
+  V('budget','Budget/yr',5e6,0,999999999,50000,'$','var(--yl)','Annual budget'),
+  V('tech','Tech Access',60,0,100,1,'%','var(--cy)','% with devices'),
+  V('attend','Attendance',88,0,100,1,'%','var(--gn)','Daily %'),
+  V('drop','Dropout Rate',8,0,100,0.5,'%','var(--rd)','Annual %'),
+  V('salary','Teacher Pay',45000,0,999999,500,'$','var(--pr)','Annual'),
+  V('pass','Pass Rate',72,0,100,1,'%','var(--or)','Exam pass %'),
+],[
+  O('ratio','Stu:Teacher',v=>v.teach>0?v.stu/v.teach:999,':1','var(--bl)','down'),
+  O('spend','$/Student',v=>v.stu>0?v.budget/v.stu:0,'$','var(--yl)','up'),
+  O('grad','Grad Rate',v=>Math.min(100,v.attend*(1-v.drop/100)*(v.pass/100)*1.1),'%','var(--ac)','up'),
+  O('reach','Eff. Reach',v=>v.stu*(v.attend/100)*(v.tech/100)/100,'k','var(--cy)','up'),
+  O('tcost','Teacher Budget',v=>v.budget>0?(v.teach*v.salary)/v.budget*100:0,'%','var(--pr)','down'),
+  O('ret','Retention',v=>100-v.drop,'%','var(--gn)','up'),
+]),
+// =============================================
+// HEALTH (custom SEIR)
+// =============================================
+health:{icon:'🧬',label:'Health',custom:true,
+  vars:[
+    V('pop','Population',500000,1000,99999999,1000,'','var(--bl)','Total population'),
+    V('initInf','Initial Infected',50,1,999999,10,'','var(--rd)','Day 0 infected'),
+    V('r0','Base R₀',2.8,0.1,15,0.1,'','var(--or)','Reproduction number'),
+    V('incub','Incubation',5,1,30,1,'d','var(--yl)','Days to infectious'),
+    V('infDur','Infectious Dur.',10,1,60,1,'d','var(--cy)','Days infectious'),
+    V('hospRate','Hosp. Rate',8,0,50,0.5,'%','var(--pr)','% needing hospital'),
+    V('icuRate','ICU Rate',2.5,0,30,0.5,'%','var(--pk)','% needing ICU'),
+    V('ifr','Fatality Rate',1.5,0,30,0.1,'%','var(--rd)','% who die'),
+    V('hospDur','Hospital Stay',10,1,60,1,'d','var(--pr)','Avg days in hospital'),
+    V('beds','Hospital Beds',2000,0,999999,100,'','var(--gn)','Available beds'),
+    V('icuBeds','ICU Beds',300,0,99999,10,'','var(--pk)','Available ICU'),
+    V('vaxStart','Vax Start Day',30,0,365,1,'d','var(--ac)','Campaign start'),
+    V('vaxRate','Vax Doses/day',2000,0,999999,100,'','var(--ac)','Daily capacity'),
+    V('vaxEff','Vax Efficacy',85,0,100,1,'%','var(--gn)','% effectiveness'),
+    V('lockDay','Lockdown Start',20,0,365,1,'d','var(--yl)','Day begins (0=none)'),
+    V('lockEff','Lockdown Str.',50,0,90,5,'%','var(--yl)','Transmission reduction'),
+    V('lockDur','Lockdown Dur.',30,0,365,5,'d','var(--yl)','Days active'),
+    V('maskEff','Masking Effect',25,0,80,5,'%','var(--cy)','Transmission reduction'),
+    V('testRate','Test/Isolate',10,0,80,5,'%','var(--bl)','% infectious isolated'),
+    V('varDay','Variant Day',60,0,365,5,'d','var(--or)','Emergence (0=none)'),
+    V('varR0','Variant R₀ ×',1.5,1,5,0.1,'x','var(--or)','Transmissibility mult'),
+    V('varEsc','Immune Escape',20,0,80,5,'%','var(--rd)','% re-susceptible'),
+    V('simDays','Sim Duration',180,30,730,10,'d','var(--dm)','Days to simulate'),
+  ],outputs:[]},
+// =============================================
+// TIER 1: High interaction
+// =============================================
+realestate:C('🏠','Real Estate',[
+  V('price','Property Price',350000,10000,9999999,5000,'$','var(--bl)','Purchase price'),
+  V('down','Down Payment',20,0,100,1,'%','var(--ac)','% down'),
+  V('rate','Interest Rate',6.5,0,15,0.1,'%','var(--or)','Annual mortgage rate'),
+  V('term','Loan Term',30,5,50,5,'yr','var(--pr)','Mortgage years'),
+  V('rent','Comparable Rent',1800,0,99999,50,'$/mo','var(--yl)','Monthly rent alternative'),
+  V('appr','Appreciation',3.5,0,20,0.5,'%/yr','var(--gn)','Annual price growth'),
+  V('tax','Property Tax',1.2,0,5,0.1,'%/yr','var(--rd)','Annual tax rate'),
+  V('maint','Maintenance',1,0,5,0.1,'%/yr','var(--or)','Annual upkeep cost'),
+  V('ins','Insurance',1200,0,99999,100,'$/yr','var(--pk)','Annual premium'),
+  V('close','Closing Costs',3,0,10,0.5,'%','var(--mt)','% of price'),
+],[
+  O('loan','Loan Amount',v=>v.price*(1-v.down/100),'$','var(--bl)','down'),
+  O('monthly','Monthly Pmt',v=>{const p=v.price*(1-v.down/100),r=v.rate/100/12,n=v.term*12;return r>0?p*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1):p/n},'$','var(--or)','down'),
+  O('total','Total Cost',v=>{const p=v.price*(1-v.down/100),r=v.rate/100/12,n=v.term*12;const mo=r>0?p*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1):p/n;return mo*n+v.price*(v.down/100)+v.price*(v.close/100)},'$','var(--rd)','down'),
+  O('val10','Value in 10yr',v=>v.price*Math.pow(1+v.appr/100,10),'$','var(--gn)','up'),
+  O('equity10','Equity 10yr',v=>{const fv=v.price*Math.pow(1+v.appr/100,10);const p=v.price*(1-v.down/100),r=v.rate/100/12,n=v.term*12;const mo=r>0?p*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1):p/n;let bal=p;for(let i=0;i<120;i++){const int=bal*r;bal-=(mo-int)}return fv-Math.max(0,bal)},'$','var(--ac)','up'),
+  O('buyvsrent','Buy vs Rent/mo',v=>{const p=v.price*(1-v.down/100),r=v.rate/100/12,n=v.term*12;const mo=r>0?p*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1):p/n;const total=mo+v.price*(v.tax/100)/12+v.price*(v.maint/100)/12+v.ins/12;return total-v.rent},'$','var(--yl)','down'),
+]),
+saas:C('🚀','SaaS/Startup',[
+  V('mrr','MRR',25000,0,9999999,500,'$','var(--ac)','Monthly recurring revenue'),
+  V('growth','MoM Growth',8,0,100,0.5,'%','var(--gn)','Monthly growth rate'),
+  V('churn','Monthly Churn',4,0,50,0.5,'%','var(--rd)','Revenue churn rate'),
+  V('arpu','ARPU',49,1,9999,1,'$','var(--bl)','Avg revenue per user'),
+  V('cac','CAC',120,0,99999,10,'$','var(--or)','Customer acq cost'),
+  V('burn','Monthly Burn',40000,0,9999999,1000,'$','var(--rd)','Total monthly spend'),
+  V('cash','Cash on Hand',500000,0,99999999,10000,'$','var(--yl)','Current cash'),
+  V('team','Team Size',8,1,999,1,'','var(--pr)','Headcount'),
+  V('avgSal','Avg Salary/mo',6000,0,99999,500,'$','var(--pr)','Per employee'),
+],[
+  O('arr','ARR',v=>v.mrr*12,'$','var(--ac)','up'),
+  O('cust','Customers',v=>v.arpu>0?v.mrr/v.arpu:0,'','var(--bl)','up'),
+  O('ltv','LTV',v=>v.churn>0?v.arpu/(v.churn/100):v.arpu*120,'$','var(--gn)','up'),
+  O('ltvcac','LTV:CAC',v=>{const ltv=v.churn>0?v.arpu/(v.churn/100):v.arpu*120;return v.cac>0?ltv/v.cac:0},'x','var(--cy)','up'),
+  O('runway','Runway',v=>{const net=v.mrr-v.burn;return net>=0?999:v.cash/Math.abs(net)},'mo','var(--yl)','up'),
+  O('mrr12','MRR in 12mo',v=>{let m=v.mrr;for(let i=0;i<12;i++)m=m*(1+v.growth/100)*(1-v.churn/100);return m},'$','var(--pr)','up'),
+  O('payback','CAC Payback',v=>v.arpu>0?v.cac/v.arpu:'∞','mo','var(--or)','down'),
+]),
+restaurant:C('🍔','Restaurant',[
+  V('covers','Covers/day',80,0,9999,5,'','var(--bl)','Customers per day'),
+  V('check','Avg Check',28,0,999,1,'$','var(--ac)','Per customer'),
+  V('food','Food Cost',32,0,100,1,'%','var(--or)','% of revenue'),
+  V('labor','Labor Cost',30,0,100,1,'%','var(--rd)','% of revenue'),
+  V('rent','Rent/mo',6000,0,999999,500,'$','var(--pr)','Monthly rent'),
+  V('util','Utilities/mo',1500,0,99999,100,'$','var(--yl)','Monthly utilities'),
+  V('waste','Food Waste',8,0,50,1,'%','var(--pk)','% of food cost wasted'),
+  V('seats','Total Seats',50,1,999,5,'','var(--cy)','Restaurant capacity'),
+  V('turns','Table Turns',2.5,1,10,0.5,'','var(--gn)','Turns per service'),
+  V('days','Open Days/mo',26,1,31,1,'d','var(--dm)','Days open monthly'),
+],[
+  O('rev','Monthly Rev',v=>v.covers*v.check*v.days,'$','var(--ac)','up'),
+  O('foodcost','Food Cost $',v=>v.covers*v.check*v.days*(v.food/100)*(1+v.waste/100),'$','var(--or)','down'),
+  O('laborcost','Labor Cost $',v=>v.covers*v.check*v.days*(v.labor/100),'$','var(--rd)','down'),
+  O('profit','Net Profit/mo',v=>{const rev=v.covers*v.check*v.days;return rev-rev*(v.food/100)*(1+v.waste/100)-rev*(v.labor/100)-v.rent-v.util},'$','var(--gn)','up'),
+  O('margin','Net Margin',v=>{const rev=v.covers*v.check*v.days;const cost=rev*(v.food/100)*(1+v.waste/100)+rev*(v.labor/100)+v.rent+v.util;return rev>0?(rev-cost)/rev*100:0},'%','var(--pr)','up'),
+  O('occup','Occupancy',v=>v.seats>0&&v.turns>0?Math.min(100,v.covers/(v.seats*v.turns)*100):0,'%','var(--bl)','up'),
+  O('prime','Prime Cost',v=>v.food*(1+v.waste/100)+v.labor,'%','var(--yl)','down'),
+]),
+energy:C('⚡','Energy Grid',[
+  V('demand','Demand',1000,0,999999,50,'MW','var(--bl)','Peak grid demand'),
+  V('solar','Solar Cap.',300,0,999999,50,'MW','var(--yl)','Installed solar'),
+  V('wind','Wind Cap.',200,0,999999,50,'MW','var(--cy)','Installed wind'),
+  V('fossil','Fossil Cap.',600,0,999999,50,'MW','var(--or)','Gas/coal capacity'),
+  V('storage','Storage',100,0,999999,10,'MWh','var(--gn)','Battery storage'),
+  V('solarCF','Solar CF',22,5,45,1,'%','var(--yl)','Capacity factor'),
+  V('windCF','Wind CF',35,10,60,1,'%','var(--cy)','Capacity factor'),
+  V('price','Elec. Price',0.12,0,1,0.01,'$/kWh','var(--ac)','Retail price'),
+  V('co2tax','Carbon Tax',30,0,999,5,'$/ton','var(--rd)','Per ton CO₂'),
+],[
+  O('supply','Total Supply',v=>v.solar*(v.solarCF/100)+v.wind*(v.windCF/100)+v.fossil,'MW','var(--bl)','up'),
+  O('renPct','Renewable %',v=>{const tot=v.solar*(v.solarCF/100)+v.wind*(v.windCF/100)+v.fossil;return tot>0?(v.solar*(v.solarCF/100)+v.wind*(v.windCF/100))/tot*100:0},'%','var(--gn)','up'),
+  O('surplus','Surplus/Deficit',v=>v.solar*(v.solarCF/100)+v.wind*(v.windCF/100)+v.fossil-v.demand,'MW','var(--ac)','up'),
+  O('co2','CO₂ Emissions',v=>v.fossil*0.5,'ton/h','var(--or)','down'),
+  O('cost','Gen. Cost/MWh',v=>{const ren=(v.solar*(v.solarCF/100)*30+v.wind*(v.windCF/100)*40);const fos=v.fossil*60+v.fossil*0.5*v.co2tax;const tot=v.solar*(v.solarCF/100)+v.wind*(v.windCF/100)+v.fossil;return tot>0?(ren+fos)/tot:0},'$','var(--pr)','down'),
+  O('revenue','Grid Revenue',v=>v.demand*v.price*1000,'$/h','var(--yl)','up'),
+]),
+// =============================================
+// TIER 2: Practical
+// =============================================
+fitness:C('🏋️','Fitness',[
+  V('cal','Daily Calories',2200,500,10000,50,'kcal','var(--or)','Total intake'),
+  V('protein','Protein',150,0,500,5,'g','var(--rd)','Daily grams'),
+  V('carbs','Carbs',250,0,800,10,'g','var(--yl)','Daily grams'),
+  V('fat','Fat',70,0,300,5,'g','var(--pr)','Daily grams'),
+  V('tdee','TDEE',2500,500,10000,50,'kcal','var(--bl)','Total daily expenditure'),
+  V('train','Training Vol.',12,0,50,1,'sets','var(--ac)','Weekly sets per muscle'),
+  V('freq','Frequency',4,1,7,1,'/wk','var(--gn)','Workout days/week'),
+  V('sleep','Sleep',7,3,12,0.5,'hr','var(--cy)','Hours per night'),
+  V('weight','Body Weight',180,50,500,1,'lb','var(--bl)','Current weight'),
+  V('bf','Body Fat %',18,3,50,1,'%','var(--pk)','Estimated %'),
+],[
+  O('deficit','Cal Balance',v=>v.cal-v.tdee,'kcal','var(--or)','up'),
+  O('weekly','Weekly Δ',v=>(v.cal-v.tdee)*7/3500,'lb','var(--bl)','down'),
+  O('lbm','Lean Mass',v=>v.weight*(1-v.bf/100),'lb','var(--ac)','up'),
+  O('fatm','Fat Mass',v=>v.weight*(v.bf/100),'lb','var(--rd)','down'),
+  O('pRatio','Protein/lb LBM',v=>{const lbm=v.weight*(1-v.bf/100);return lbm>0?v.protein/lbm:0},'g/lb','var(--rd)','up'),
+  O('macCal','Macro Calories',v=>v.protein*4+v.carbs*4+v.fat*9,'kcal','var(--yl)','up'),
+  O('recov','Recovery Score',v=>Math.min(100,(v.sleep/8)*40+(v.protein/(v.weight*0.8))*30+(7-Math.min(7,v.freq))/7*30),'%','var(--gn)','up'),
+]),
+agriculture:C('🌾','Agriculture',[
+  V('area','Farm Area',100,0.1,999999,10,'ha','var(--gn)','Hectares'),
+  V('yield','Yield/ha',5,0,100,0.5,'ton','var(--ac)','Tons per hectare'),
+  V('water','Water Usage',500,0,99999,50,'mm','var(--bl)','mm per season'),
+  V('fert','Fertilizer',200,0,9999,10,'kg/ha','var(--yl)','Kg per hectare'),
+  V('seed','Seed Cost',150,0,9999,10,'$/ha','var(--or)','Per hectare'),
+  V('labor','Labor Cost',300,0,99999,50,'$/ha','var(--rd)','Per hectare'),
+  V('price','Crop Price',250,0,9999,10,'$/ton','var(--pr)','Market price'),
+  V('weather','Weather Idx',80,0,100,5,'%','var(--cy)','Growing conditions'),
+  V('pest','Pest Loss',5,0,50,1,'%','var(--pk)','% crop lost'),
+],[
+  O('prod','Total Production',v=>v.area*v.yield*(v.weather/100)*(1-v.pest/100),'ton','var(--ac)','up'),
+  O('rev','Revenue',v=>v.area*v.yield*(v.weather/100)*(1-v.pest/100)*v.price,'$','var(--gn)','up'),
+  O('cost','Total Cost',v=>v.area*(v.seed+v.labor+v.fert*0.5),'$','var(--rd)','down'),
+  O('profit','Profit',v=>{const prod=v.area*v.yield*(v.weather/100)*(1-v.pest/100);return prod*v.price-v.area*(v.seed+v.labor+v.fert*0.5)},'$','var(--bl)','up'),
+  O('roi','ROI',v=>{const cost=v.area*(v.seed+v.labor+v.fert*0.5);const rev=v.area*v.yield*(v.weather/100)*(1-v.pest/100)*v.price;return cost>0?(rev-cost)/cost*100:0},'%','var(--pr)','up'),
+  O('waterEff','Water Eff.',v=>v.water>0?v.yield*(v.weather/100)*(1-v.pest/100)/(v.water/1000):0,'ton/m³','var(--cy)','up'),
+]),
+supply:C('🏭','Supply Chain',[
+  V('demand','Daily Demand',500,0,999999,50,'units','var(--bl)','Units/day'),
+  V('lead','Lead Time',14,1,365,1,'d','var(--or)','Days to restock'),
+  V('stock','Current Stock',5000,0,9999999,100,'units','var(--ac)','On hand'),
+  V('order','Order Cost',250,0,99999,50,'$','var(--pr)','Per order'),
+  V('hold','Holding Cost',2,0,999,0.5,'$/unit/yr','var(--yl)','Annual storage'),
+  V('unit','Unit Cost',15,0,9999,1,'$','var(--or)','Purchase price'),
+  V('sell','Sell Price',35,0,9999,1,'$','var(--gn)','Selling price'),
+  V('var','Demand Variance',20,0,100,5,'%','var(--rd)','Demand fluctuation'),
+],[
+  O('days','Days of Stock',v=>v.demand>0?v.stock/v.demand:0,'d','var(--bl)','up'),
+  O('eoq','Optimal Order Qty',v=>{const D=v.demand*365;return Math.sqrt(2*D*v.order/Math.max(0.01,v.hold))},'units','var(--ac)','up'),
+  O('reorder','Reorder Point',v=>v.demand*v.lead*(1+v.var/100),'units','var(--or)','up'),
+  O('safety','Safety Stock',v=>v.demand*(v.var/100)*Math.sqrt(v.lead)*1.65,'units','var(--yl)','up'),
+  O('margin','Margin/unit',v=>v.sell-v.unit,'$','var(--gn)','up'),
+  O('turnover','Turnover/yr',v=>v.stock>0?(v.demand*365)/v.stock:0,'x','var(--pr)','up'),
+  O('annual','Holding $/yr',v=>v.stock*v.hold,'$','var(--rd)','down'),
+]),
+finance:C('💰','Personal Finance',[
+  V('income','Monthly Income',5000,0,999999,100,'$','var(--ac)','After tax'),
+  V('expense','Monthly Expense',3500,0,999999,100,'$','var(--rd)','Total spending'),
+  V('savings','Current Savings',15000,0,99999999,1000,'$','var(--bl)','Saved so far'),
+  V('invest','Invested',50000,0,99999999,1000,'$','var(--gn)','Portfolio value'),
+  V('ret','Annual Return',8,0,30,0.5,'%','var(--gn)','Investment return'),
+  V('inf','Inflation',3,0,20,0.5,'%','var(--or)','Annual rate'),
+  V('age','Current Age',30,18,80,1,'yr','var(--bl)','Years old'),
+  V('retAge','Retire Age',65,30,90,1,'yr','var(--pr)','Target retirement'),
+  V('debt','Total Debt',20000,0,9999999,1000,'$','var(--rd)','Outstanding'),
+  V('debtRate','Debt Interest',6,0,30,0.5,'%','var(--yl)','Annual rate'),
+],[
+  O('save','Monthly Savings',v=>v.income-v.expense,'$','var(--ac)','up'),
+  O('rate','Savings Rate',v=>v.income>0?(v.income-v.expense)/v.income*100:0,'%','var(--gn)','up'),
+  O('fire','Yrs to FIRE',v=>{const save=v.income-v.expense;if(save<=0)return 999;const need=(v.expense*12)*25;const have=v.savings+v.invest;return have>=need?0:Math.log((need*v.ret/100/12+save)/(have*v.ret/100/12+save))/Math.log(1+v.ret/100/12)/12},'yr','var(--bl)','down'),
+  O('retire','At Retirement',v=>{const mo=v.income-v.expense;const n=(v.retAge-v.age)*12;const r=v.ret/100/12;return(v.savings+v.invest)*Math.pow(1+r,n)+mo*(Math.pow(1+r,n)-1)/r},'$','var(--pr)','up'),
+  O('real','Real Return',v=>v.ret-v.inf,'%','var(--gn)','up'),
+  O('debtFree','Debt-Free In',v=>{if(v.debt<=0)return 0;const mo=v.income-v.expense;if(mo<=0)return 999;const r=v.debtRate/100/12;return r>0?-Math.log(1-v.debt*r/mo)/Math.log(1+r)/12:v.debt/mo/12},'yr','var(--yl)','down'),
+]),
+// =============================================
+// TIER 3: Niche
+// =============================================
+traffic:C('🚗','Traffic',[
+  V('pop','City Pop.',500000,1000,99999999,10000,'','var(--bl)','Population'),
+  V('density','Density',5000,100,99999,500,'/km²','var(--pr)','People per km²'),
+  V('transit','Transit Share',25,0,100,1,'%','var(--ac)','% using public transit'),
+  V('car','Car Ownership',60,0,100,1,'%','var(--or)','% owning cars'),
+  V('road','Road Capacity',50000,1000,9999999,5000,'veh/hr','var(--yl)','Vehicles/hour'),
+  V('evShare','EV Share',10,0,100,1,'%','var(--gn)','% electric vehicles'),
+  V('remote','Remote Work',20,0,100,1,'%','var(--cy)','% working from home'),
+  V('fuel','Fuel Price',3.50,0,20,0.1,'$/gal','var(--rd)','Per gallon'),
+],[
+  O('commuters','Commuters',v=>v.pop*0.45*(1-v.remote/100),'','var(--bl)','down'),
+  O('vehicles','Vehicles/hr',v=>v.pop*0.45*(1-v.remote/100)*(v.car/100)*(1-v.transit/100),'','var(--or)','down'),
+  O('congest','Congestion Idx',v=>{const veh=v.pop*0.45*(1-v.remote/100)*(v.car/100)*(1-v.transit/100);return v.road>0?Math.min(200,veh/v.road*100):200},'%','var(--rd)','down'),
+  O('co2','CO₂ tons/day',v=>{const veh=v.pop*0.45*(1-v.remote/100)*(v.car/100)*(1-v.transit/100);return veh*(1-v.evShare/100)*8.9/1000},'t','var(--or)','down'),
+  O('commute','Avg Commute',v=>{const cong=v.pop*0.45*(1-v.remote/100)*(v.car/100)*(1-v.transit/100)/Math.max(1,v.road)*100;return 20*(1+Math.max(0,cong-70)/100)},'min','var(--yl)','down'),
+  O('fuelCost','City Fuel $/day',v=>{const veh=v.pop*0.45*(1-v.remote/100)*(v.car/100)*(1-v.transit/100);return veh*(1-v.evShare/100)*v.fuel*0.5},'$','var(--pk)','down'),
+]),
+ev:C('🔋','EV/Battery',[
+  V('cap','Battery Cap.',75,10,300,5,'kWh','var(--bl)','Total capacity'),
+  V('eff','Efficiency',3.5,1,10,0.1,'mi/kWh','var(--gn)','Miles per kWh'),
+  V('deg','Annual Degrade',2.5,0,10,0.5,'%','var(--rd)','Capacity loss/yr'),
+  V('chgSpeed','Charge Speed',150,1,999,10,'kW','var(--yl)','Peak DC charge'),
+  V('chgCost','Elec. Cost',0.13,0,1,0.01,'$/kWh','var(--or)','Charging cost'),
+  V('gasCost','Gas Compare',3.50,0,20,0.1,'$/gal','var(--pr)','Gas price'),
+  V('gasMPG','Gas MPG',30,10,60,1,'mpg','var(--pr)','Comparison vehicle'),
+  V('miles','Daily Miles',35,0,500,5,'mi','var(--cy)','Average daily'),
+  V('years','Ownership',5,1,20,1,'yr','var(--dm)','Years owned'),
+],[
+  O('range','Range',v=>v.cap*v.eff,'mi','var(--bl)','up'),
+  O('rangeYr','Range @Yr End',v=>v.cap*(1-v.deg/100*v.years)*v.eff,'mi','var(--gn)','up'),
+  O('charge','Full Charge $',v=>v.cap*v.chgCost,'$','var(--or)','down'),
+  O('chargeTime','0→80% Time',v=>v.chgSpeed>0?(v.cap*0.8)/v.chgSpeed*60:0,'min','var(--yl)','down'),
+  O('costMi','Cost/Mile',v=>v.eff>0?v.chgCost/v.eff:0,'$','var(--cy)','down'),
+  O('gasMi','Gas Cost/Mile',v=>v.gasMPG>0?v.gasCost/v.gasMPG:0,'$','var(--pr)','down'),
+  O('save5yr','5yr Savings',v=>{const evCost=v.miles*365*v.years*(v.eff>0?v.chgCost/v.eff:0);const gasCost=v.miles*365*v.years*(v.gasMPG>0?v.gasCost/v.gasMPG:0);return gasCost-evCost},'$','var(--ac)','up'),
+]),
+creator:C('🎵','Creator',[
+  V('followers','Followers',10000,0,99999999,500,'','var(--bl)','Total followers'),
+  V('growth','Growth Rate',5,0,100,0.5,'%/mo','var(--gn)','Monthly growth'),
+  V('engage','Engagement',4,0,50,0.5,'%','var(--ac)','% who interact'),
+  V('streams','Streams/mo',50000,0,99999999,5000,'','var(--cy)','Monthly plays'),
+  V('payRate','Pay/Stream',0.004,0,0.1,0.001,'$','var(--yl)','Per stream'),
+  V('merch','Merch Rev/mo',500,0,999999,50,'$','var(--or)','Merch income'),
+  V('sponsor','Sponsors/mo',1000,0,999999,100,'$','var(--pr)','Sponsorship income'),
+  V('postFreq','Posts/week',5,0,30,1,'','var(--pk)','Content frequency'),
+  V('adRPM','Ad RPM',5,0,100,0.5,'$','var(--rd)','Revenue per 1000 views'),
+],[
+  O('rev','Monthly Rev',v=>v.streams*v.payRate+v.merch+v.sponsor+(v.followers*(v.engage/100)*v.postFreq*4/1000)*v.adRPM,'$','var(--ac)','up'),
+  O('annual','Annual Rev',v=>(v.streams*v.payRate+v.merch+v.sponsor+(v.followers*(v.engage/100)*v.postFreq*4/1000)*v.adRPM)*12,'$','var(--yl)','up'),
+  O('foll12','Followers 12mo',v=>v.followers*Math.pow(1+v.growth/100,12),'','var(--bl)','up'),
+  O('engAbs','Engaged Audience',v=>v.followers*(v.engage/100),'','var(--gn)','up'),
+  O('perFoll','Rev/1k Followers',v=>v.followers>0?(v.streams*v.payRate+v.merch+v.sponsor)/v.followers*1000:0,'$','var(--pr)','up'),
+  O('streamRev','Stream Rev',v=>v.streams*v.payRate,'$','var(--cy)','up'),
+]),
+space:C('🛰️','Space Mission',[
+  V('payload','Payload',5000,1,999999,100,'kg','var(--bl)','Mass to orbit'),
+  V('orbit','Orbit Alt.',400,100,50000,50,'km','var(--cy)','Target altitude'),
+  V('isp','Engine Isp',350,100,5000,10,'s','var(--gn)','Specific impulse'),
+  V('fuel','Fuel Mass',200000,100,9999999,1000,'kg','var(--or)','Propellant mass'),
+  V('dry','Dry Mass',20000,100,999999,500,'kg','var(--yl)','Vehicle empty mass'),
+  V('costKg','Cost/kg',5000,100,999999,500,'$','var(--rd)','Launch cost per kg'),
+  V('crew','Crew Size',0,0,20,1,'','var(--pr)','Astronauts'),
+  V('duration','Duration',7,1,9999,1,'d','var(--pk)','Mission length'),
+],[
+  O('dv','Delta-V',v=>{const m0=v.dry+v.payload+v.fuel;const mf=v.dry+v.payload;return mf>0?v.isp*9.81*Math.log(m0/mf):0},'m/s','var(--gn)','up'),
+  O('twr','Mass Ratio',v=>{const m0=v.dry+v.payload+v.fuel;const mf=v.dry+v.payload;return mf>0?m0/mf:0},'','var(--bl)','up'),
+  O('cost','Launch Cost',v=>(v.payload+v.dry+v.fuel)*v.costKg/1e6,'$M','var(--rd)','down'),
+  O('payFrac','Payload Frac.',v=>{const total=v.dry+v.payload+v.fuel;return total>0?v.payload/total*100:0},'%','var(--ac)','up'),
+  O('costPay','$/kg Payload',v=>v.payload>0?(v.payload+v.dry+v.fuel)*v.costKg/v.payload:0,'$','var(--or)','down'),
+  O('supplies','Crew Supplies',v=>v.crew*3*v.duration,'kg','var(--pr)','down'),
+  O('orbVel','Orbital Vel.',v=>Math.sqrt(3.986e14/(6371000+v.orbit*1000))/1000,'km/s','var(--cy)','up'),
+]),
+};
+
+// =============================================
+// STATE
+// =============================================
+let activeCat='business',currentVals={},baseVals={},chart=null,chartType='bar',healthChartMode='seir';
+const RC={'var(--ac)':'#00e5a0','var(--rd)':'#ff4466','var(--or)':'#ff8844','var(--bl)':'#4488ff','var(--pr)':'#aa66ff','var(--yl)':'#eebb00','var(--cy)':'#00ccee','var(--pk)':'#ff66aa','var(--gn)':'#44cc66','var(--dm)':'#8585a0','var(--mt)':'#50506a'};
+function rc(c){return RC[c]||c}
+function fv(v,u){if(u==='$')return'$'+fn(v);if(u==='%')return fn(v)+'%';if(u==='‰')return fn(v)+'‰';if(u)return fn(v)+' '+u;return fn(v)}
+function fn(n){if(isNaN(n)||!isFinite(n))return'—';if(Math.abs(n)>=1e9)return(n/1e9).toFixed(1)+'B';if(Math.abs(n)>=1e6)return(n/1e6).toFixed(1)+'M';if(Math.abs(n)>=1e4)return(n/1e3).toFixed(1)+'k';if(Math.abs(n)>=1e3)return n.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,',');if(Number.isInteger(n))return n.toString();return parseFloat(n.toFixed(2)).toString()}
+
+// =============================================
+// INIT & RENDER
+// =============================================
+function init(){renderCats();loadCat(activeCat)}
+function renderCats(){
+  document.getElementById('catGrid').innerHTML=Object.entries(CATEGORIES).map(([k,c])=>
+    `<div class="cat-card ${k===activeCat?'active':''}" onclick="loadCat('${k}')"><div class="cat-icon">${c.icon}</div><div class="cat-label">${c.label}</div></div>`
+  ).join('');
+}
+function loadCat(k){
+  activeCat=k;const cat=CATEGORIES[k];currentVals={};baseVals={};
+  cat.vars.forEach(v=>{currentVals[v.id]=v.base;baseVals[v.id]=v.base});
+  renderCats();renderVars();recalc();
+}
+function renderVars(){
+  const cat=CATEGORIES[activeCat];
+  document.getElementById('varList').innerHTML=cat.vars.map(v=>{
+    const val=currentVals[v.id],pct=baseVals[v.id]!==0?((val-baseVals[v.id])/Math.abs(baseVals[v.id])*100):0;
+    const ps=pct>0?`+${pct.toFixed(1)}%`:pct<0?`${pct.toFixed(1)}%`:'—';
+    const pc=pct>0?'pos':pct<0?'neg':'zero';
+    return`<div class="var-block"><div class="var-header"><div class="var-name"><span class="dot" style="background:${v.color}"></span>${v.name}</div><div class="var-pct ${pc}">${ps}</div></div><div class="var-input-row"><button class="var-stepper" onclick="step('${v.id}',-1)">−</button><input class="var-input" type="number" value="${val}" step="${v.step}" onchange="setVar('${v.id}',parseFloat(this.value)||0)" onkeydown="if(event.key==='Enter')this.blur()"><button class="var-stepper" onclick="step('${v.id}',1)">+</button><div class="var-unit">${v.unit}</div></div><div class="var-desc">${v.desc}</div></div>`;
+  }).join('');
+}
+function setVar(id,val){const v=CATEGORIES[activeCat].vars.find(x=>x.id===id);if(v)currentVals[id]=Math.max(v.min,Math.min(v.max,val));renderVars();recalc()}
+function step(id,dir){const v=CATEGORIES[activeCat].vars.find(x=>x.id===id);if(!v)return;let val=currentVals[id]+(v.step*dir);val=Math.max(v.min,Math.min(v.max,val));const d=(v.step.toString().split('.')[1]||'').length;currentVals[id]=parseFloat(val.toFixed(d));renderVars();recalc()}
+function resetAll(){CATEGORIES[activeCat].vars.forEach(v=>{currentVals[v.id]=v.base});renderVars();recalc();toast('Reset')}
+
+// =============================================
+// RECALC ROUTER
+// =============================================
+function recalc(){
+  const c=CATEGORIES[activeCat];
+  if(c.custom&&activeCat==='health'){const sim=runSEIR(currentVals);renderHealthKPIs(sim);renderHealthChart(sim);renderHealthBD(sim)}
+  else{renderKPIs(c);renderChart(c);renderBD(c)}
+}
+
+// =============================================
+// STANDARD RENDERS
+// =============================================
+function renderKPIs(cat){
+  const bv={};cat.vars.forEach(v=>{bv[v.id]=v.base});
+  document.getElementById('kpis').innerHTML=cat.outputs.map(o=>{
+    const val=o.calc(currentVals),base=o.calc(bv);
+    const d=base!==0?((val-base)/Math.abs(base)*100):0;
+    const good=(o.good==='up'&&d>=0)||(o.good==='down'&&d<=0);
+    const cls=Math.abs(d)<0.1?'flat':good?'up':'down';
+    return`<div class="kpi"><div class="kpi-label">${o.name}</div><div class="kpi-value" style="color:${rc(o.color)}">${fv(val,o.unit)}</div><div class="kpi-delta ${cls}">${d>0?'▲':d<0?'▼':'—'} ${Math.abs(d).toFixed(1)}%</div></div>`;
+  }).join('');
+}
+function renderChart(cat){
+  document.getElementById('chartTabs').innerHTML=['bar','line','pctChange','radar','doughnut'].map(t=>`<button class="ct ${t===chartType?'on':''}" onclick="setChartType('${t}',this)">${{bar:'Bar',line:'Line',pctChange:'Δ%',radar:'Radar',doughnut:'Donut'}[t]}</button>`).join('');
+  const bv={};cat.vars.forEach(v=>{bv[v.id]=v.base});
+  const labels=cat.outputs.map(o=>o.name),values=cat.outputs.map(o=>o.calc(currentVals)),bvals=cat.outputs.map(o=>o.calc(bv)),colors=cat.outputs.map(o=>rc(o.color));
+  const pctC=values.map((v,i)=>bvals[i]!==0?((v-bvals[i])/Math.abs(bvals[i]))*100:0);
+  if(chart)chart.destroy();
+  const t=chartType,isR=['doughnut','radar'].includes(t),mx=Math.max(...values.map(Math.abs),1);
+  const nV=values.map(v=>(v/mx)*100),nB=bvals.map(v=>(v/mx)*100);
+  let data;
+  if(t==='doughnut')data={labels,datasets:[{data:values.map(Math.abs),backgroundColor:colors.map(c=>c+'aa'),borderColor:colors,borderWidth:2}]};
+  else if(t==='radar')data={labels,datasets:[{label:'Current',data:nV.map(Math.abs),borderColor:'#00e5a0',backgroundColor:'#00e5a020',pointBackgroundColor:'#00e5a0',borderWidth:2,pointRadius:4},{label:'Base',data:nB.map(Math.abs),borderColor:'#4488ff60',backgroundColor:'#4488ff08',pointBackgroundColor:'#4488ff60',borderWidth:1,borderDash:[4,4],pointRadius:3}]};
+  else if(t==='pctChange'){
+    const allZero=pctC.every(p=>Math.abs(p)<0.01);
+    if(allZero){
+      // No changes yet — show actual values as horizontal bars instead
+      const amx=Math.max(...values.map(Math.abs),1);
+      data={labels,datasets:[{label:'Current Value (no changes yet)',data:values.map(v=>(v/amx)*100),backgroundColor:colors.map(c=>c+'aa'),borderColor:colors,borderWidth:1,borderRadius:4}]};
+    }else{
+      const maxPct=Math.max(...pctC.map(Math.abs),5);
+      data={labels,datasets:[{label:'Δ% from Base',data:pctC,backgroundColor:pctC.map((p,i)=>{const g=cat.outputs[i].good;return((g==='up'&&p>=0)||(g==='down'&&p<=0))?'#00e5a0aa':'#ff4466aa'}),borderColor:pctC.map((p,i)=>{const g=cat.outputs[i].good;return((g==='up'&&p>=0)||(g==='down'&&p<=0))?'#00e5a0':'#ff4466'}),borderWidth:1,borderRadius:4}]};
+    }
+  }
+  else data={labels,datasets:[{label:'Current',data:nV,backgroundColor:t==='bar'?colors.map(c=>c+'aa'):undefined,borderColor:t==='line'?'#00e5a0':colors,borderWidth:t==='line'?2:0,tension:.35,fill:t==='line'?'origin':false,pointRadius:t==='line'?5:0,pointBackgroundColor:colors,borderRadius:t==='bar'?6:0,barPercentage:.6},{label:'Base',data:nB,backgroundColor:'#4488ff25',borderColor:'#4488ff50',borderWidth:t==='line'?2:1,tension:.35,borderDash:[5,5],pointRadius:t==='line'?3:0,borderRadius:t==='bar'?6:0,barPercentage:.6}]};
+  const isPct=t==='pctChange';
+  const allZero=isPct&&pctC.every(p=>Math.abs(p)<0.01);
+  document.getElementById('chartTitle').textContent=cat.label+(isPct?(allZero?' — Values':' — Δ%'):' — Overview');
+  const isDoughnut=t==='doughnut';
+  document.querySelector('.chart-canvas').classList.toggle('donut-mode',isDoughnut);
+  const opts={responsive:true,maintainAspectRatio:isDoughnut,animation:{duration:300},indexAxis:isPct?'y':'x',
+    plugins:{legend:{display:!isPct,position:isDoughnut?'right':'top',labels:{color:'#8585a0',font:{family:'DM Sans',size:11},boxWidth:10,padding:isDoughnut?8:14}},tooltip:{backgroundColor:'#16161fee',titleColor:'#e4e4ee',bodyColor:'#e4e4ee',borderColor:'#252535',borderWidth:1,cornerRadius:8,padding:10,bodyFont:{family:'JetBrains Mono',size:11},callbacks:{label:ctx=>{const i=ctx.dataIndex;if(isPct)return`${fv(values[i],cat.outputs[i].unit)}${pctC[i]!==0?' ('+(pctC[i]>=0?'+':'')+pctC[i].toFixed(1)+'%)':''}`;const real=ctx.datasetIndex===0?values[i]:bvals[i];return`${ctx.dataset.label}: ${fv(real,cat.outputs[i].unit)}`}}}},
+    scales:isR?{}:{
+      x:{grid:{color:'#1a1a2418'},ticks:{color:'#50506a',font:{size:11}},border:{color:'#252535'},
+        ...(isPct&&!allZero?{suggestedMin:-Math.max(...pctC.map(Math.abs),5)*1.3,suggestedMax:Math.max(...pctC.map(Math.abs),5)*1.3}:{}),
+        ...(isPct&&allZero?{min:0}:{})},
+      y:{grid:{color:'#1a1a2418'},ticks:{color:'#50506a',font:{size:11,family:isPct?'DM Sans':'JetBrains Mono'},padding:4},border:{color:'#252535'}}}
+  };
+  chart=new Chart(document.getElementById('mainChart'),{type:isPct?'bar':(t==='radar'?'radar':t==='doughnut'?'doughnut':t),data,options:opts});
+}
+function renderBD(cat){
+  const el=document.getElementById('breakdown'),bv={};cat.vars.forEach(v=>{bv[v.id]=v.base});
+  const oR=cat.outputs.map(o=>{const val=o.calc(currentVals),base=o.calc(bv),pct=base!==0?((val-base)/Math.abs(base))*100:0,good=(o.good==='up'&&pct>=0)||(o.good==='down'&&pct<=0);return{o,val,pct,good}});
+  const iR=cat.vars.map(v=>{const val=currentVals[v.id],pct=baseVals[v.id]!==0?((val-baseVals[v.id])/Math.abs(baseVals[v.id]))*100:0;return{v,val,pct,changed:Math.abs(pct)>0.05}});
+  el.innerHTML=`<div class="bd-card"><h3>Outputs</h3>${oR.map(r=>`<div class="bd-row"><div class="bd-row-left"><span class="bd-dot" style="background:${rc(r.o.color)}"></span><span class="bd-label">${r.o.name}</span></div><div class="bd-row-mid"><div class="bd-pct-track"><div class="bd-pct-center"></div><div class="bd-pct-bar ${r.pct>=0?'right':'left'}" style="width:${Math.min(Math.abs(r.pct),100)}%;background:${r.good?rc(r.o.color):'#ff4466'}"></div></div></div><div class="bd-row-right"><span class="bd-val">${fv(r.val,r.o.unit)}</span><span class="bd-pct-text" style="color:${r.good?'var(--ac)':'var(--rd)'}">${r.pct>=0?'+':''}${r.pct.toFixed(1)}%</span></div></div>`).join('')}</div>
+  <div class="bd-card"><h3>Inputs</h3>${iR.map(r=>`<div class="bd-row ${r.changed?'':'bd-muted'}"><div class="bd-row-left"><span class="bd-dot" style="background:${r.v.color}"></span><span class="bd-label">${r.v.name}</span></div><div class="bd-row-mid"><div class="bd-pct-track"><div class="bd-pct-center"></div><div class="bd-pct-bar ${r.pct>=0?'right':'left'}" style="width:${Math.min(Math.abs(r.pct),100)}%;background:${r.v.color}"></div></div></div><div class="bd-row-right"><span class="bd-val">${fv(r.val,r.v.unit)}</span><span class="bd-pct-text" style="color:${r.changed?(r.pct>0?'var(--ac)':'var(--rd)'):'var(--mt)'}">${r.changed?(r.pct>=0?'+':'')+r.pct.toFixed(1)+'%':'base'}</span></div></div>`).join('')}</div>`;
+}
+function setChartType(t){chartType=t;recalc()}
+
+// =============================================
+// SEIR ENGINE
+// =============================================
+function runSEIR(v){
+  const N=v.pop,days=v.simDays,beta0=v.r0/v.infDur,sigma=1/v.incub,gamma=1/v.infDur;
+  const S=[],E=[],I=[],R=[],D=[],newInf=[],newDeath=[],hospOcc=[],icuOcc=[],vaxCum=[],Rt=[];
+  let s=N-v.initInf,e=0,i=v.initInf,r=0,d=0,vaccinated=0,hospQ=[],icuQ=[];
+  for(let day=0;day<days;day++){
+    let beta=beta0;
+    if(v.varDay>0&&day>=v.varDay){beta=beta0*v.varR0;if(day===v.varDay){const esc=r*(v.varEsc/100);r-=esc;s+=esc}}
+    if(v.lockDay>0&&day>=v.lockDay&&day<v.lockDay+v.lockDur)beta*=(1-v.lockEff/100);
+    beta*=(1-v.maskEff/100);
+    const effI=i*(1-v.testRate/100);
+    const nE=Math.min(s,beta*s*(effI/N)),nI=sigma*e,nR=gamma*i;
+    s-=nE;e+=nE-nI;i+=nI-nR;
+    const deaths=nR*(v.ifr/100);d+=deaths;r+=nR-deaths;
+    if(day>=v.vaxStart&&s>0){const doses=Math.min(v.vaxRate,s),eff=doses*(v.vaxEff/100);s-=eff;r+=eff;vaccinated+=doses}
+    s=Math.max(0,s);e=Math.max(0,e);i=Math.max(0,i);r=Math.max(0,r);
+    hospQ.push({day,count:nI*(v.hospRate/100)});icuQ.push({day,count:nI*(v.icuRate/100)});
+    hospQ=hospQ.filter(h=>day-h.day<v.hospDur);icuQ=icuQ.filter(h=>day-h.day<v.hospDur);
+    S.push(s);E.push(e);I.push(i);R.push(r);D.push(d);newInf.push(nE);newDeath.push(deaths);
+    hospOcc.push(hospQ.reduce((a,h)=>a+h.count,0));icuOcc.push(icuQ.reduce((a,h)=>a+h.count,0));
+    vaxCum.push(vaccinated);Rt.push(s>0?beta*(s/N)/gamma*(1-v.testRate/100):0);
+  }
+  return{S,E,I,R,D,newInf,newDeath,hospOcc,icuOcc,vaxCum,Rt,days};
+}
+
+// =============================================
+// HEALTH RENDERS
+// =============================================
+function renderHealthKPIs(sim){
+  const v=currentVals,peakI=Math.max(...sim.I),peakDay=sim.I.indexOf(peakI),totalInf=sim.R[sim.days-1]+sim.D[sim.days-1],totalD=sim.D[sim.days-1];
+  const peakH=Math.max(...sim.hospOcc),peakICU=Math.max(...sim.icuOcc),herd=v.r0>0?(1-1/v.r0)*100:0,immune=(sim.R[sim.days-1]/v.pop)*100;
+  const kpis=[
+    {l:'Peak Infected',v:fn(peakI),s:`Day ${peakDay}`,c:'#ff4466'},
+    {l:'Total Infected',v:fn(totalInf),s:`${(totalInf/v.pop*100).toFixed(1)}%`,c:'#ff8844'},
+    {l:'Deaths',v:fn(totalD),s:`${(totalD/v.pop*100).toFixed(2)}% IFR`,c:'#ff4466'},
+    {l:'Peak Hospital',v:fn(peakH),s:peakH>v.beds?`⚠ ${fn(peakH-v.beds)} over`:'✓ OK',c:peakH>v.beds?'#ff4466':'#44cc66'},
+    {l:'Peak ICU',v:fn(peakICU),s:peakICU>v.icuBeds?`⚠ ${fn(peakICU-v.icuBeds)} over`:'✓ OK',c:peakICU>v.icuBeds?'#ff4466':'#44cc66'},
+    {l:'Immune End',v:immune.toFixed(1)+'%',s:`Herd: ${herd.toFixed(0)}%`,c:immune>=herd?'#00e5a0':'#eebb00'},
+    {l:'Vaccinated',v:fn(sim.vaxCum[sim.days-1]),s:`${(sim.vaxCum[sim.days-1]/v.pop*100).toFixed(1)}%`,c:'#00e5a0'},
+    {l:'Rt End',v:sim.Rt[sim.days-1].toFixed(2),s:sim.Rt[sim.days-1]<1?'✓ declining':'⚠ spreading',c:sim.Rt[sim.days-1]<1?'#00e5a0':'#ff4466'},
+  ];
+  document.getElementById('kpis').innerHTML=kpis.map(k=>`<div class="kpi"><div class="kpi-label">${k.l}</div><div class="kpi-value" style="color:${k.c}">${k.v}</div><div class="kpi-delta flat">${k.s}</div></div>`).join('');
+}
+function renderHealthChart(sim){
+  if(chart)chart.destroy();
+  const dl=Array.from({length:sim.days},(_,i)=>`D${i}`);
+  const co={responsive:true,maintainAspectRatio:false,animation:{duration:250},plugins:{legend:{position:'top',labels:{color:'#8585a0',font:{family:'DM Sans',size:11},boxWidth:10,padding:10}},tooltip:{backgroundColor:'#16161fee',bodyColor:'#e4e4ee',borderColor:'#252535',borderWidth:1,cornerRadius:8,padding:10,bodyFont:{family:'JetBrains Mono',size:11},mode:'index',intersect:false}},scales:{x:{grid:{color:'#1a1a2418'},ticks:{color:'#50506a',font:{size:10},maxTicksLimit:12},border:{color:'#252535'}},y:{grid:{color:'#1a1a2418'},ticks:{color:'#50506a',font:{size:10,family:'JetBrains Mono'}},border:{color:'#252535'},beginAtZero:true}},interaction:{mode:'index',intersect:false}};
+  const v=currentVals;let data;
+  document.getElementById('chartTabs').innerHTML=['seir','hospital','daily','rt'].map(m=>`<button class="ct ${m===healthChartMode?'on':''}" onclick="healthChartMode='${m}';recalc()">${{seir:'SEIR',hospital:'Hospital',daily:'Daily',rt:'Rt'}[m]}</button>`).join('');
+  const ds=(l,d,c,w=1.5,f=true)=>({label:l,data:d,borderColor:c,backgroundColor:f?c+'18':'transparent',borderWidth:w,pointRadius:0,fill:f,tension:.3});
+  if(healthChartMode==='seir'){document.getElementById('chartTitle').textContent='SEIR Compartments';data={labels:dl,datasets:[ds('Susceptible',sim.S,'#4488ff'),ds('Exposed',sim.E,'#eebb00'),ds('Infectious',sim.I,'#ff4466',2),ds('Recovered',sim.R,'#00e5a0'),ds('Deaths',sim.D,'#ff446680',1)]}}
+  else if(healthChartMode==='hospital'){document.getElementById('chartTitle').textContent='Hospital Capacity';data={labels:dl,datasets:[ds('Hospital',sim.hospOcc,'#aa66ff',2),ds('ICU',sim.icuOcc,'#ff66aa',2),ds('Bed Cap.',Array(sim.days).fill(v.beds),'#44cc6680',1,false),ds('ICU Cap.',Array(sim.days).fill(v.icuBeds),'#ff66aa80',1,false)]};data.datasets[2].borderDash=[6,4];data.datasets[3].borderDash=[6,4]}
+  else if(healthChartMode==='daily'){document.getElementById('chartTitle').textContent='Daily Cases';data={labels:dl,datasets:[ds('New Infections',sim.newInf,'#ff8844',2),ds('New Deaths',sim.newDeath,'#ff4466',2)]}}
+  else{document.getElementById('chartTitle').textContent='Reproduction Number';data={labels:dl,datasets:[ds('Rt',sim.Rt,'#ff8844',2),ds('Threshold',Array(sim.days).fill(1),'#00e5a060',1,false)]};data.datasets[1].borderDash=[6,4]}
+  chart=new Chart(document.getElementById('mainChart'),{type:'line',data,options:co});
+}
+function renderHealthBD(sim){
+  const v=currentVals,el=document.getElementById('breakdown'),peakDay=sim.I.indexOf(Math.max(...sim.I));
+  const events=[];
+  if(v.lockDay>0)events.push({d:v.lockDay,l:`Lockdown (${v.lockDur}d)`,c:'var(--yl)'});
+  if(v.vaxStart>0)events.push({d:v.vaxStart,l:'Vaccination begins',c:'var(--ac)'});
+  if(v.varDay>0)events.push({d:v.varDay,l:`Variant (${v.varR0}× R₀)`,c:'var(--or)'});
+  events.push({d:peakDay,l:'Peak infections',c:'var(--rd)'});
+  events.sort((a,b)=>a.d-b.d);
+  const end=[{l:'Susceptible',v:sim.S[sim.days-1],c:'#4488ff'},{l:'Exposed',v:sim.E[sim.days-1],c:'#eebb00'},{l:'Infectious',v:sim.I[sim.days-1],c:'#ff4466'},{l:'Recovered',v:sim.R[sim.days-1],c:'#00e5a0'},{l:'Deaths',v:sim.D[sim.days-1],c:'#ff4466'}];
+  el.innerHTML=`<div class="bd-card"><h3>Timeline</h3>${events.map(e=>`<div class="bd-row" style="grid-template-columns:50px 1fr"><div class="bd-val" style="color:${e.c}">D${e.d}</div><div class="bd-label" style="color:var(--tx)">${e.l}</div></div>`).join('')}</div>
+  <div class="bd-card"><h3>Final State (D${sim.days})</h3>${end.map(p=>{const pct=(p.v/v.pop)*100;return`<div class="bd-row" style="grid-template-columns:80px 1fr 80px"><div class="bd-label">${p.l}</div><div class="bd-row-mid"><div class="bd-pct-track"><div class="bd-pct-bar right" style="width:${Math.min(pct,100)}%;background:${p.c};left:0"></div></div></div><div class="bd-row-right"><span class="bd-val">${fn(p.v)}</span><span class="bd-pct-text" style="color:${p.c}">${pct.toFixed(1)}%</span></div></div>`}).join('')}</div>`;
+}
+
+// =============================================
+// FULLSCREEN EXPAND
+// =============================================
+let fsChart=null;
+function expandChart(){
+  document.getElementById('fsOverlay').classList.add('show');
+  document.getElementById('fsTitle').textContent=document.getElementById('chartTitle').textContent;
+  if(fsChart){fsChart.destroy();fsChart=null}
+  // Wait for overlay to be visible so canvas has dimensions
+  requestAnimationFrame(()=>{requestAnimationFrame(()=>{
+    const cat=CATEGORIES[activeCat];
+    if(cat.custom&&activeCat==='health'){const sim=runSEIR(currentVals);renderFSHealth(sim)}
+    else{renderFSStandard(cat)}
+  })});
+}
+function renderFSStandard(cat){
+  const bv={};cat.vars.forEach(v=>{bv[v.id]=v.base});
+  const labels=cat.outputs.map(o=>o.name),values=cat.outputs.map(o=>o.calc(currentVals)),bvals=cat.outputs.map(o=>o.calc(bv)),colors=cat.outputs.map(o=>rc(o.color));
+  const pctC=values.map((v,i)=>bvals[i]!==0?((v-bvals[i])/Math.abs(bvals[i]))*100:0);
+  const t=chartType,isR=['doughnut','radar'].includes(t),isPct=t==='pctChange',mx=Math.max(...values.map(Math.abs),1);
+  const nV=values.map(v=>(v/mx)*100),nB=bvals.map(v=>(v/mx)*100);
+  const isDoughnut=t==='doughnut';
+  document.getElementById('fsCanvasWrap').classList.toggle('donut-mode',isDoughnut);
+  let data;
+  if(isDoughnut)data={labels,datasets:[{data:values.map(Math.abs),backgroundColor:colors.map(c=>c+'aa'),borderColor:colors,borderWidth:2}]};
+  else if(t==='radar')data={labels,datasets:[{label:'Current',data:nV.map(Math.abs),borderColor:'#00e5a0',backgroundColor:'#00e5a020',pointBackgroundColor:'#00e5a0',borderWidth:2,pointRadius:5},{label:'Base',data:nB.map(Math.abs),borderColor:'#4488ff60',backgroundColor:'#4488ff08',pointBackgroundColor:'#4488ff60',borderWidth:1,borderDash:[4,4],pointRadius:3}]};
+  else if(isPct){const allZero=pctC.every(p=>Math.abs(p)<0.01);if(allZero){const amx=Math.max(...values.map(Math.abs),1);data={labels,datasets:[{label:'Current Value',data:values.map(v=>(v/amx)*100),backgroundColor:colors.map(c=>c+'aa'),borderColor:colors,borderWidth:1,borderRadius:4}]}}else{data={labels,datasets:[{label:'Δ%',data:pctC,backgroundColor:pctC.map((p,i)=>{const g=cat.outputs[i].good;return((g==='up'&&p>=0)||(g==='down'&&p<=0))?'#00e5a0aa':'#ff4466aa'}),borderColor:pctC.map((p,i)=>{const g=cat.outputs[i].good;return((g==='up'&&p>=0)||(g==='down'&&p<=0))?'#00e5a0':'#ff4466'}),borderWidth:1,borderRadius:4}]}}}
+  else data={labels,datasets:[{label:'Current',data:nV,backgroundColor:t==='bar'?colors.map(c=>c+'aa'):undefined,borderColor:t==='line'?'#00e5a0':colors,borderWidth:t==='line'?2:0,tension:.35,fill:t==='line'?'origin':false,pointRadius:t==='line'?5:0,pointBackgroundColor:colors,borderRadius:t==='bar'?6:0,barPercentage:.6},{label:'Base',data:nB,backgroundColor:'#4488ff25',borderColor:'#4488ff50',borderWidth:t==='line'?2:1,tension:.35,borderDash:[5,5],pointRadius:t==='line'?3:0,borderRadius:t==='bar'?6:0,barPercentage:.6}]};
+  const opts={responsive:true,maintainAspectRatio:isDoughnut,indexAxis:isPct?'y':'x',animation:{duration:400},
+    plugins:{legend:{position:isDoughnut?'right':'top',labels:{color:'#a0a0b8',font:{family:'DM Sans',size:13},boxWidth:12,padding:16}},tooltip:{backgroundColor:'#16161fee',titleColor:'#e4e4ee',bodyColor:'#e4e4ee',borderColor:'#252535',borderWidth:1,cornerRadius:8,padding:12,bodyFont:{family:'JetBrains Mono',size:12}}},
+    scales:isR?{}:{x:{grid:{color:'#1a1a2430'},ticks:{color:'#6a6a88',font:{size:12}},border:{color:'#252535'}},y:{grid:{color:'#1a1a2430'},ticks:{color:'#6a6a88',font:{size:12,family:'JetBrains Mono'}},border:{color:'#252535'}}}
+  };
+  fsChart=new Chart(document.getElementById('fsChart'),{type:isPct?'bar':(t==='radar'?'radar':t==='doughnut'?'doughnut':t),data,options:opts});
+}
+function renderFSHealth(sim){
+  const v=currentVals,dl=Array.from({length:sim.days},(_,i)=>`D${i}`);
+  document.getElementById('fsCanvasWrap').classList.remove('donut-mode');
+  const ds=(l,d,c,w=2,f=true)=>({label:l,data:d,borderColor:c,backgroundColor:f?c+'18':'transparent',borderWidth:w,pointRadius:0,fill:f,tension:.3});
+  let data;
+  if(healthChartMode==='seir')data={labels:dl,datasets:[ds('Susceptible',sim.S,'#4488ff'),ds('Exposed',sim.E,'#eebb00'),ds('Infectious',sim.I,'#ff4466',2.5),ds('Recovered',sim.R,'#00e5a0'),ds('Deaths',sim.D,'#ff446680',1)]};
+  else if(healthChartMode==='hospital'){data={labels:dl,datasets:[ds('Hospital',sim.hospOcc,'#aa66ff',2.5),ds('ICU',sim.icuOcc,'#ff66aa',2.5),ds('Bed Cap.',Array(sim.days).fill(v.beds),'#44cc6680',1,false),ds('ICU Cap.',Array(sim.days).fill(v.icuBeds),'#ff66aa80',1,false)]};data.datasets[2].borderDash=[6,4];data.datasets[3].borderDash=[6,4]}
+  else if(healthChartMode==='daily')data={labels:dl,datasets:[ds('New Infections',sim.newInf,'#ff8844',2.5),ds('New Deaths',sim.newDeath,'#ff4466',2.5)]};
+  else{data={labels:dl,datasets:[ds('Rt',sim.Rt,'#ff8844',2.5),ds('Threshold',Array(sim.days).fill(1),'#00e5a060',1,false)]};data.datasets[1].borderDash=[6,4]}
+  const opts={responsive:true,maintainAspectRatio:false,animation:{duration:400},
+    plugins:{legend:{position:'top',labels:{color:'#a0a0b8',font:{family:'DM Sans',size:13},boxWidth:12,padding:16}},tooltip:{backgroundColor:'#16161fee',bodyColor:'#e4e4ee',borderColor:'#252535',borderWidth:1,cornerRadius:8,padding:12,bodyFont:{family:'JetBrains Mono',size:12},mode:'index',intersect:false}},
+    scales:{x:{grid:{color:'#1a1a2430'},ticks:{color:'#6a6a88',font:{size:11},maxTicksLimit:15},border:{color:'#252535'}},y:{grid:{color:'#1a1a2430'},ticks:{color:'#6a6a88',font:{size:12,family:'JetBrains Mono'}},border:{color:'#252535'},beginAtZero:true}},
+    interaction:{mode:'index',intersect:false}
+  };
+  fsChart=new Chart(document.getElementById('fsChart'),{type:'line',data,options:opts});
+}
+function closeExpand(){
+  document.getElementById('fsOverlay').classList.remove('show');
+  if(fsChart){fsChart.destroy();fsChart=null}
+}
+function exportFSPNG(){
+  if(!fsChart)return;
+  const a=document.createElement('a');
+  a.download=`variengine-${activeCat}-expanded.png`;
+  a.href=document.getElementById('fsChart').toDataURL('image/png',1);
+  a.click();
+  toast('Exported');
+}
+// ESC to close
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeExpand()});
+
+function exportPNG(){if(!chart)return;const a=document.createElement('a');a.download=`variengine-${activeCat}.png`;a.href=document.getElementById('mainChart').toDataURL('image/png',1);a.click();toast('Exported')}
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2000)}
+init();
+</script>
+</body>
+</html>
